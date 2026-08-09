@@ -124,8 +124,74 @@ const getMe = async (req, res) => {
   }
 };
 
+// @desc    Update user profile details (Name & Phone)
+// @route   PUT /api/auth/me
+// @access  Private (Requires authentication token)
+const updateProfile = async (req, res) => {
+  try {
+    // Retrieve the user document by ID (req.user.id is populated by protect middleware)
+    const user = await User.findById(req.user.id);
+
+    if (user) {
+      // Update name and phone fields if provided, otherwise keep existing values
+      user.name = req.body.name || user.name;
+      user.phone = req.body.phone !== undefined ? req.body.phone : user.phone;
+
+      // Save user document (triggers User pre-save hook for password hash check)
+      const updatedUser = await user.save();
+
+      // Return the updated profile information to the client
+      res.json({
+        success: true,
+        data: {
+          _id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          role: updatedUser.role,
+          phone: updatedUser.phone,
+          createdAt: updatedUser.createdAt,
+        },
+      });
+    } else {
+      res.status(404).json({ success: false, message: 'User not found' });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Update user password securely
+// @route   PUT /api/auth/password
+// @access  Private (Requires authentication token)
+const updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    // Validate that both current and new password fields are provided
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Please enter all required fields' });
+    }
+
+    // Retrieve the user document (by default, password field is selected)
+    const user = await User.findById(req.user.id);
+
+    // Validate current password using bcrypt matchPassword instance method
+    if (user && (await user.matchPassword(currentPassword))) {
+      user.password = newPassword; // Hashed automatically by pre-save hook in User model on save()
+      await user.save();
+      res.json({ success: true, message: 'Password updated successfully' });
+    } else {
+      res.status(401).json({ success: false, message: 'Invalid current password' });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getMe,
+  updateProfile,
+  updatePassword,
 };

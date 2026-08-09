@@ -86,12 +86,6 @@ const FOOTER_HTML = `
       </div>
     </div>
     <div class="footer-bottom">
-      <p>© 2025 Lost &amp; Found Portal. Built with ❤️ for the community.</p>
-      <div class="footer-badges">
-        <span class="footer-badge">🔒 Secure</span>
-        <span class="footer-badge">📱 Responsive</span>
-        <span class="footer-badge">⚡ Fast</span>
-      </div>
     </div>
   </div>
 </footer>`;

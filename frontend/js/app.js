@@ -965,19 +965,35 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 3. Wire up form submit handlers
   initForms();
 
-  // 4. Page-specific initialisers
-  await initHomePage();
-  initItemsPage();
+  // 4. Page-specific initialisers:
+  // Conditionally initialize only the modules required for the active page.
+  // This avoids running all queries sequentially and prevents blocking page load.
+  const path = location.pathname;
+  const isHome = path.endsWith('index.html') || path.endsWith('/') || path === '';
+  
+  if (isHome) {
+    await initHomePage(); // Query and render recent items on Home page
+  }
+  if (path.endsWith('items.html')) {
+    initItemsPage(); // Query and setup filtering/search on View Items page
+  }
   initSidebar();
 
-  // Protected pages: verify token is still valid
-  const protectedPage = ['dashboard.html','profile.html','admin.html'].some(p => location.pathname.endsWith(p));
-  if (protectedPage) await Auth.verifyOrRedirect('login.html');
-
-  await initDashboard();
-  await initProfile();
-  await initAdminTable();
-  await initMatchPage();
+  // Protected pages: check authorization token before loading dashboard/profile views
+  const protectedPage = ['dashboard.html','profile.html','admin.html'].some(p => path.endsWith(p));
+  if (protectedPage) {
+    await Auth.verifyOrRedirect('login.html'); // Redirect to login if token is missing/expired
+    if (path.endsWith('dashboard.html')) {
+      await initDashboard(); // Load active user's dashboard items
+    } else if (path.endsWith('profile.html')) {
+      await initProfile(); // Load active user's profile info and metrics
+    } else if (path.endsWith('admin.html')) {
+      await initAdminTable(); // Load admin management table
+    }
+  }
+  if (path.endsWith('match.html')) {
+    await initMatchPage(); // Load matching lost/found items suggestions
+  }
 
   // 5. Animate hero/stat counters when they scroll into view
   const countersSection = document.querySelector('.hero-stats, .stats-section');

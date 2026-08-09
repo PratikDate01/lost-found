@@ -36,24 +36,29 @@
             <span class="badge badge-green" style="margin-top:6px">✅ Verified Member</span>
           </div>
 
-          <div>
-            <div class="profile-field">
-              <div><div class="label">Full Name</div><div class="value profile-name" id="profileNameDisplay">User</div></div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" style="font-size:0.75rem;margin-bottom:4px">Full Name</label>
+              <input type="text" id="profileName" class="form-control" placeholder="Your name" />
+              <span id="profileNameDisplay" style="display:none"></span>
             </div>
-            <div class="profile-field">
-              <div><div class="label">Email</div><div class="value profile-email">user@example.com</div></div>
+            <div class="profile-field" style="border-bottom:none;padding:6px 0;margin-bottom:0">
+              <div><div class="label">Email</div><div class="value profile-email" style="font-weight:600;font-size:0.9rem">user@example.com</div></div>
               <span class="badge badge-green">Verified</span>
             </div>
-            <div class="profile-field">
-              <div><div class="label">Phone</div><div class="value" id="profilePhoneDisplay">—</div></div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" style="font-size:0.75rem;margin-bottom:4px">Phone Number</label>
+              <input type="text" id="profilePhone" class="form-control" placeholder="Your phone number" />
+              <span id="profilePhoneDisplay" style="display:none"></span>
             </div>
-            <div class="profile-field">
-              <div><div class="label">Member Since</div><div class="value" id="profileCreatedAt">—</div></div>
+            <div class="profile-field" style="border-bottom:none;padding:6px 0;margin-bottom:0">
+              <div><div class="label">Member Since</div><div class="value" id="profileCreatedAt" style="font-weight:600;font-size:0.9rem">—</div></div>
             </div>
           </div>
 
-          <div style="margin-top:20px;display:flex;gap:10px">
-            <button class="btn btn-outline btn-danger" style="flex:1;justify-content:center" onclick="if(confirm('Logout?'))Auth.logout()">Logout</button>
+          <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px">
+            <button id="saveProfileBtn" class="btn btn-primary" style="justify-content:center">Save Changes</button>
+            <button class="btn btn-outline btn-danger" style="justify-content:center" onclick="if(confirm('Logout?'))Auth.logout()">Logout</button>
           </div>
         </div>
 

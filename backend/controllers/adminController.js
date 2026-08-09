@@ -18,27 +18,30 @@ const getAllItemsAdmin = async (req, res) => {
 // @access  Private/Admin
 const getDashboardStats = async (req, res) => {
   try {
-    const totalItems = await Item.countDocuments({});
-    const pendingReview = await Item.countDocuments({ status: 'pending' });
-    const approvedItems = await Item.countDocuments({ status: 'approved' });
-    const totalUsers = await User.countDocuments({});
-
-    // Weekly Activity (last 7 days)
+    // Calculate the date boundary for weekly activity (last 7 days)
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const lostLastWeek = await Item.countDocuments({
-      type: 'lost',
-      createdAt: { $gte: sevenDaysAgo }
-    });
-    const foundLastWeek = await Item.countDocuments({
-      type: 'found',
-      createdAt: { $gte: sevenDaysAgo }
-    });
-
-    // Match count (all time for dashboard overview)
-    const lostItems = await Item.find({ type: 'lost', status: 'approved' });
-    const foundItems = await Item.find({ type: 'found', status: 'approved' });
+    // Parallelize all database aggregation and query lookups to minimize DB roundtrip latency
+    const [
+      totalItems,
+      pendingReview,
+      approvedItems,
+      totalUsers,
+      lostLastWeek,
+      foundLastWeek,
+      lostItems,
+      foundItems
+    ] = await Promise.all([
+      Item.countDocuments({}), // Total items in DB
+      Item.countDocuments({ status: 'pending' }), // Items awaiting admin review
+      Item.countDocuments({ status: 'approved' }), // Approved active items
+      User.countDocuments({}), // Total registered user count
+      Item.countDocuments({ type: 'lost', createdAt: { $gte: sevenDaysAgo } }), // Lost items reported last week
+      Item.countDocuments({ type: 'found', createdAt: { $gte: sevenDaysAgo } }), // Found items reported last week
+      Item.find({ type: 'lost', status: 'approved' }), // Fetch all active lost items for matching
+      Item.find({ type: 'found', status: 'approved' }) // Fetch all active found items for matching
+    ]);
     let matchCount = 0;
     lostItems.forEach((lost) => {
       foundItems.forEach((found) => {

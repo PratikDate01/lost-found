@@ -253,15 +253,18 @@ const getMatchedItems = async (req, res) => {
   }
 };
 
-// @desc    Get counts for lost and found items
+// @desc    Get public counts for lost, found, reunited and suggested match items
 // @route   GET /api/items/stats
 // @access  Public
 const getItemStats = async (req, res) => {
   try {
-    const lostCount = await Item.countDocuments({ type: 'lost', status: 'approved' });
-    const foundCount = await Item.countDocuments({ type: 'found', status: 'approved' });
-    const reunitedCount = await Item.countDocuments({ status: 'reunited' });
-    const matchCount = await getMatchCountInternal(); // Helper for match count
+    // Parallelize count documents and matching calculations queries to return fast response
+    const [lostCount, foundCount, reunitedCount, matchCount] = await Promise.all([
+      Item.countDocuments({ type: 'lost', status: 'approved' }), // Approved lost items
+      Item.countDocuments({ type: 'found', status: 'approved' }), // Approved found items
+      Item.countDocuments({ status: 'reunited' }), // Items reunited with owners
+      getMatchCountInternal() // Calculate matching items count
+    ]);
 
     res.json({
       success: true,
@@ -275,14 +278,19 @@ const getItemStats = async (req, res) => {
   }
 };
 
+// Helper function to calculate active match count across all approved lost & found items
 const getMatchCountInternal = async () => {
-  const lostItems = await Item.find({ type: 'lost', status: 'approved' });
-  const foundItems = await Item.find({ type: 'found', status: 'approved' });
+  // Query both sets of items in parallel
+  const [lostItems, foundItems] = await Promise.all([
+    Item.find({ type: 'lost', status: 'approved' }),
+    Item.find({ type: 'found', status: 'approved' })
+  ]);
   let count = 0;
+  // Calculate cross-matching score for all lost & found combinations
   lostItems.forEach((lost) => {
     foundItems.forEach((found) => {
       const score = calculateMatchScore(lost, found);
-      if (score >= 50) { // Slightly higher threshold for "active matches" count
+      if (score >= 50) { // Threshold for active matches count display
         count++;
       }
     });
